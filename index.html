@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ledger — Everyday Money Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ledger.css">
+</head>
+<body>
+
+<div class="cover">
+  <span class="corner tl"></span><span class="corner tr"></span>
+  <span class="corner bl"></span><span class="corner br"></span>
+  <span class="rivet tl"></span><span class="rivet tr"></span>
+  <span class="rivet bl"></span><span class="rivet br"></span>
+  <span class="ribbon" aria-hidden="true"></span>
+  <p class="eyebrow">A Passbook For Everyday Spending</p>
+  <h1>Ledger</h1>
+  <p>Every grocery run, e‑wallet top‑up, and bank‑card bill — entered by hand, tallied like a real passbook, so you always know where the money went.</p>
+  <p class="kept-since">Account opened · this month</p>
+</div>
+
+<main class="shell">
+
+  <section class="summary">
+    <div class="cell">
+      <p class="label">Opening balance</p>
+      <p class="amount" id="sumOpening">₱0.00</p>
+      <p class="hint">edit the "Balance brought forward" line below</p>
+    </div>
+    <div class="cell">
+      <p class="label">Money in</p>
+      <p class="amount in" id="sumIn">₱0.00</p>
+    </div>
+    <div class="cell">
+      <p class="label">Money out</p>
+      <p class="amount out" id="sumOut">₱0.00</p>
+    </div>
+    <div class="cell">
+      <p class="label">Current balance</p>
+      <p class="amount" id="sumBalance">₱0.00</p>
+    </div>
+  </section>
+
+  <div class="controls">
+    <button class="chip active" data-cat="all">All entries</button>
+    <button class="chip" data-cat="groceries">Groceries</button>
+    <button class="chip" data-cat="bills">Bills</button>
+    <button class="chip" data-cat="transport">Transport</button>
+    <button class="chip" data-cat="dining">Dining</button>
+    <button class="chip" data-cat="subs">Subscriptions</button>
+    <button class="chip" data-cat="other">Other</button>
+    <select id="methodFilter" aria-label="Filter by payment method">
+      <option value="all">Any payment method</option>
+      <option value="emoney">E‑money</option>
+      <option value="card">Bank card</option>
+      <option value="cash">Cash</option>
+    </select>
+    <input type="search" id="searchInput" placeholder="Search entries…" aria-label="Search entries">
+    <button class="btn-add" id="toggleFormBtn">+ New entry</button>
+  </div>
+
+  <form class="entry-form" id="entryForm">
+    <div>
+      <label for="fDate">Date</label>
+      <input type="date" id="fDate" required>
+    </div>
+    <div class="f-desc">
+      <label for="fDesc">Description</label>
+      <input type="text" id="fDesc" placeholder="e.g. SM Supermarket" required>
+    </div>
+    <div>
+      <label for="fCat">Category</label>
+      <select id="fCat">
+        <option value="groceries">Groceries</option>
+        <option value="bills">Bills</option>
+        <option value="transport">Transport</option>
+        <option value="dining">Dining</option>
+        <option value="subs">Subscriptions</option>
+        <option value="other">Other</option>
+      </select>
+    </div>
+    <div>
+      <label for="fMethod">Paid with</label>
+      <select id="fMethod">
+        <option value="emoney">E‑money</option>
+        <option value="card">Bank card</option>
+        <option value="cash">Cash</option>
+      </select>
+    </div>
+    <div>
+      <label>Type</label>
+      <div class="type-toggle">
+        <button type="button" data-type="expense" class="active">Out</button>
+        <button type="button" data-type="income">In</button>
+      </div>
+    </div>
+    <div>
+      <label for="fAmount">Amount (₱)</label>
+      <input type="number" id="fAmount" min="0" step="0.01" placeholder="0.00" required>
+    </div>
+    <div class="f-submit">
+      <button type="button" class="btn-cancel" id="cancelFormBtn">Cancel</button>
+      <button type="submit" class="btn-enter">Enter in ledger</button>
+    </div>
+  </form>
+
+  <div class="ledger-wrap">
+    <div class="ledger-head">
+      <span></span><span>Date</span><span>Description</span><span>Method</span>
+      <span style="text-align:right">Type</span><span style="text-align:right">Amount</span>
+      <span style="text-align:right">Balance</span><span></span>
+    </div>
+    <div id="ledgerBody"></div>
+  </div>
+
+  <section class="index-section">
+    <div>
+      <h3>By category</h3>
+      <div id="catIndex"></div>
+    </div>
+    <div>
+      <h3>By payment method</h3>
+      <div id="methodIndex"></div>
+    </div>
+  </section>
+
+</main>
+
+<footer>Kept honestly, by hand. Nothing leaves this page — every figure lives only in this browser tab.</footer>
+
+<div class="stamp-flash" id="stampFlash">PAID</div>
+
+<script src="ledger.js"></script>
+</body>
+</html>
