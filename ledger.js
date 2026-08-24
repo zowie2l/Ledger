@@ -27,14 +27,15 @@
     };
     return '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[cat]+'"/></svg>';
   }
+  function icoPencil(){return '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';}
 
   const fmt = n => '₱' + Math.abs(n).toLocaleString('en-PH', {minimumFractionDigits:2, maximumFractionDigits:2});
   const todayISO = () => new Date().toISOString().slice(0,10);
   const daysAgo = n => { const d=new Date(); d.setDate(d.getDate()-n); return d.toISOString().slice(0,10); };
 
-  const OPENING_BALANCE = 15000;
-
   let state = {
+    openingBalance:15000,
+    editingOpening:false,
     filterCat:'all',
     filterMethod:'all',
     search:'',
@@ -63,7 +64,7 @@
   }
 
   function computeBalances(){
-    let bal = OPENING_BALANCE;
+    let bal = state.openingBalance;
     const withBal = {};
     chronological().forEach(t=>{
       bal += t.type==='income' ? t.amount : -t.amount;
@@ -79,19 +80,23 @@
     return true;
   }
 
+  function noFiltersActive(){
+    return state.filterCat==='all' && state.filterMethod==='all' && !state.search;
+  }
+
   function render(){
     const {finalBalance, byId} = computeBalances();
     let totalIn=0, totalOut=0;
     state.transactions.forEach(t=> t.type==='income' ? totalIn+=t.amount : totalOut+=t.amount);
 
-    document.getElementById('sumOpening').textContent = fmt(OPENING_BALANCE);
+    document.getElementById('sumOpening').textContent = fmt(state.openingBalance);
     document.getElementById('sumIn').textContent = fmt(totalIn);
     document.getElementById('sumOut').textContent = fmt(totalOut);
     document.getElementById('sumBalance').textContent = fmt(finalBalance);
 
     const display = chronological().filter(passesFilters).reverse();
     ledgerBody.innerHTML = '';
-    if(display.length===0){
+    if(display.length===0 && !noFiltersActive()){
       ledgerBody.innerHTML = '<div class="empty-state">No entries match. Try a different filter, or add one above.</div>';
     } else {
       display.forEach(t=>{
@@ -104,7 +109,7 @@
           <span class="punch"></span>
           <span class="date">${formatDate(t.date)}</span>
           <span class="desc">
-            <span class="cat-icon" style="background:${cat.color}">${icoCat(t.cat)}</span>
+            <span class="stamp-badge" style="color:${cat.color}">${icoCat(t.cat)}</span>
             <span>
               <span class="txt">${escapeHtml(t.desc)}</span>
               <span class="cat-name">${cat.label}</span>
@@ -120,8 +125,62 @@
       });
     }
 
+    if(noFiltersActive()){
+      ledgerBody.appendChild(broughtForwardRow());
+    }
+
     renderIndex(catIndexEl, groupTotals('cat'), CATS);
     renderIndex(methodIndexEl, groupTotals('method'), Object.fromEntries(Object.entries(METHODS).map(([k,v])=>[k,{label:v.label,color:'var(--brass)'}])), true);
+  }
+
+  function broughtForwardRow(){
+    const row = document.createElement('div');
+    row.className='row brought-forward';
+
+    if(state.editingOpening){
+      row.innerHTML = `
+        <span class="punch"></span>
+        <span class="date">—</span>
+        <span class="desc">
+          <span class="stamp-badge" style="color:var(--brass)">${icoPencil()}</span>
+          <span><span class="txt">Balance brought forward</span><span class="cat-name">starting figure</span></span>
+        </span>
+        <span class="method-badge">—</span>
+        <span class="amount"><input type="number" id="obInput" class="ob-input" step="0.01" value="${state.openingBalance}"></span>
+        <span class="balance">${fmt(state.openingBalance)}</span>
+        <button class="void-btn" title="Save" aria-label="Save opening balance">✓</button>
+      `;
+      const input = row.querySelector('#obInput');
+      const commit = ()=>{
+        const v = parseFloat(input.value);
+        state.openingBalance = isNaN(v) ? state.openingBalance : v;
+        state.editingOpening = false;
+        render();
+      };
+      row.querySelector('.void-btn').addEventListener('click', commit);
+      input.addEventListener('keydown', e=>{
+        if(e.key==='Enter') commit();
+        if(e.key==='Escape'){ state.editingOpening=false; render(); }
+      });
+      setTimeout(()=>{ input.focus(); input.select(); }, 0);
+    } else {
+      row.innerHTML = `
+        <span class="punch"></span>
+        <span class="date">—</span>
+        <span class="desc">
+          <span class="stamp-badge" style="color:var(--brass)">${icoPencil()}</span>
+          <span><span class="txt">Balance brought forward</span><span class="cat-name">starting figure — click to edit</span></span>
+        </span>
+        <span class="method-badge">—</span>
+        <span class="ob-amount" title="Click to edit opening balance">${fmt(state.openingBalance)}</span>
+        <span class="balance">${fmt(state.openingBalance)}</span>
+        <button class="ob-edit-btn" title="Edit opening balance" aria-label="Edit opening balance">${icoPencil()}</button>
+      `;
+      const openEdit = ()=>{ state.editingOpening = true; render(); };
+      row.querySelector('.ob-amount').addEventListener('click', openEdit);
+      row.querySelector('.ob-edit-btn').addEventListener('click', openEdit);
+    }
+    return row;
   }
 
   function groupTotals(key){
